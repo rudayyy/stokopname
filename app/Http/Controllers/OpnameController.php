@@ -165,11 +165,15 @@ class OpnameController extends Controller
                 ->lockForUpdate()
                 ->get(['kode_barang', 'stok']);
 
+            $stokSistemTerhitung = OpnameDetail::query()
+                ->where('opname_id', $lockedOpname->getKey())
+                ->pluck('stok_sistem', 'kode_barang');
+
             DB::table('stok_barang_sebelumnya')->upsert(
                 $barangs->map(fn (Barang $barang): array => [
                     'opname_id' => $lockedOpname->getKey(),
                     'kode_barang' => $barang->kode_barang,
-                    'stok' => $barang->stok,
+                    'stok' => $stokSistemTerhitung[$barang->kode_barang] ?? $barang->stok,
                 ])->all(),
                 ['opname_id', 'kode_barang'],
                 ['stok'],

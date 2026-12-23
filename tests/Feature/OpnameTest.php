@@ -396,7 +396,7 @@ class OpnameTest extends TestCase
         $this->assertDatabaseHas('stok_barang_sebelumnya', [
             'opname_id' => $opname->id,
             'kode_barang' => $barangDiscanned->kode_barang,
-            'stok' => 12,
+            'stok' => 10,
         ]);
         $this->assertDatabaseHas('stok_barang_sebelumnya', [
             'opname_id' => $opname->id,
