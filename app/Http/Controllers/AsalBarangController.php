@@ -3,25 +3,40 @@
 namespace App\Http\Controllers;
 
 use App\Models\AsalBarang;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class AsalBarangController extends Controller
 {
+    public function index(): View
+    {
+        return view('admin.asalbarang', ['daftarAsal' => $this->getDaftarAsal()]);
+    }
+
+    public function edit(AsalBarang $asalBarang): View
+    {
+        return view('admin.asalbarang', [
+            'daftarAsal' => $this->getDaftarAsal(),
+            'asalToEdit' => $asalBarang,
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         AsalBarang::create($this->validateAsal($request));
 
-        return back()->with('success', 'Asal barang berhasil ditambahkan.');
+        return redirect()->route('admin.asalbarang')->with('success', 'Asal barang berhasil ditambahkan.');
     }
 
     public function update(Request $request, AsalBarang $asalBarang): RedirectResponse
     {
         $asalBarang->update($this->validateAsal($request, $asalBarang));
 
-        return back()->with('success', 'Asal barang berhasil diperbarui.');
+        return redirect()->route('admin.asalbarang')->with('success', 'Asal barang berhasil diperbarui.');
     }
 
     public function destroy(AsalBarang $asalBarang): RedirectResponse
@@ -29,7 +44,7 @@ class AsalBarangController extends Controller
         $jumlahBarang = $asalBarang->barang()->count();
 
         if ($jumlahBarang > 0) {
-            return back()->with(
+            return redirect()->route('admin.asalbarang')->with(
                 'error',
                 'Asal barang masih dipakai '.$jumlahBarang.' barang, jadi tidak bisa dihapus.',
             );
@@ -37,7 +52,20 @@ class AsalBarangController extends Controller
 
         $asalBarang->delete();
 
-        return back()->with('success', 'Asal barang berhasil dihapus.');
+        return redirect()->route('admin.asalbarang')->with('success', 'Asal barang berhasil dihapus.');
+    }
+
+    /**
+     * @return Collection<int, AsalBarang>
+     */
+    private function getDaftarAsal(): Collection
+    {
+        return AsalBarang::query()
+            ->withCount('barang')
+            ->orderBy('jenis_asal')
+            ->orderBy('asal_negara')
+            ->orderBy('sumber_lokal')
+            ->get();
     }
 
     /**

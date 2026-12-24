@@ -210,6 +210,7 @@
             @if (auth()->user()?->role?->nama_role === 'Admin')
                 <li><a href="{{ route('barang.keluar.scan') }}" style="color: #fff;">Scan Barang Keluar</a></li>
                 <li><a href="{{ route('admin.tambahbarang') }}" style="color: #fff;">Tambah Barang</a></li>
+                <li><a href="{{ route('admin.asalbarang') }}" style="color: #fff;">Asal Barang</a></li>
                 <li><a href="{{ route('admin.buatakun') }}" style="color: #fff;">Buat Akun</a></li>
                 <li><a href="{{ route('barang.index') }}" style="color: #fff;">Daftar Barang</a></li>
                 <li><a href="{{ route('opname.index') }}" style="color: #fff;">Opname Stok</a></li>

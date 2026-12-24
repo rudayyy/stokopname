@@ -44,6 +44,12 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::delete('/buatakun/{user}', [UserController::class, 'destroy'])
         ->name('admin.buatakun.destroy');
 
+    Route::get('/asal-barang', [AsalBarangController::class, 'index'])
+        ->name('admin.asalbarang');
+
+    Route::get('/asal-barang/{asalBarang}/edit', [AsalBarangController::class, 'edit'])
+        ->name('admin.asalbarang.edit');
+
     Route::post('/asal-barang', [AsalBarangController::class, 'store'])
         ->name('admin.asalbarang.store');
 
