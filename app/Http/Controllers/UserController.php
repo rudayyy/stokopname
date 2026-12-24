@@ -47,9 +47,8 @@ class UserController extends Controller
         $role = $this->resolveRole($validated['role']);
         $user = User::query()->create([
             'username' => $validated['username'],
-            'name' => $validated['username'],   
+            'name' => $validated['username'],
             'password' => $validated['password'],
-            'plain_text' => $request->password,
             'id_role' => $role->id_role,
         ]);
 
@@ -86,7 +85,6 @@ class UserController extends Controller
         $attributes = [
             'username' => $validated['username'],
             'name' => $validated['username'],
-            'plain_text' => $request->password,
             'id_role' => $role->id_role,
         ];
 

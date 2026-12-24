@@ -78,7 +78,6 @@
                 <thead>
                     <tr>
                         <th>Username</th>
-                        <th>Password</th>
                         <th>Role</th>
                         <th>Aksi</th>
                     </tr>
@@ -87,7 +86,6 @@
                     @foreach ($users as $user)
                         <tr>
                             <td data-label="Username">{{ $user->username }}</td>
-                            <td data-label="Password">{{ $user->plain_text }}</td>
                             <td data-label="Role">{{ $user->role?->nama_role ?? 'Tidak ada role' }}</td>
                             <td data-label="Aksi">
                                 <div class="user-table__actions">
