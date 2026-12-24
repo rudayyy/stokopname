@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Barang extends Model
@@ -15,6 +16,7 @@ class Barang extends Model
         'kode_barang',
         'nama_barang',
         'kategori',
+        'id_asal',
         'jenis_asal',
         'asal_negara',
         'sumber_lokal',
@@ -49,6 +51,11 @@ class Barang extends Model
             'harga_jual' => 'decimal:2',
             'aktif' => 'boolean',
         ];
+    }
+
+    public function asalBarang(): BelongsTo
+    {
+        return $this->belongsTo(AsalBarang::class, 'id_asal', 'id_asal');
     }
 
     public function barangKeluar(): HasMany
