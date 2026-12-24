@@ -13,9 +13,11 @@ return new class extends Migration
     {
         Schema::create('asal_barang', function (Blueprint $table) {
             $table->id('id_asal');
-            $table->string('jenis_asal', 20)->nullable();
-            $table->string('asal_negara', 100)->nullable();
-            $table->string('sumber_lokal', 150)->nullable();
+            $table->string('kode_asal', 50)->unique();
+            $table->string('nama_asal', 150);
+            $table->string('negara_asal', 100)->nullable();
+            $table->string('kontak', 50)->nullable();
+            $table->text('alamat')->nullable();
             $table->timestamps();
         });
     }
