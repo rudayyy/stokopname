@@ -6,7 +6,6 @@ use App\Models\AsalBarang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class AsalBarangController extends Controller
 {
@@ -41,34 +40,22 @@ class AsalBarangController extends Controller
     }
 
     /**
-     * @return array{jenis_asal: string, asal_negara: string|null, sumber_lokal: string|null}
+     * @return array{kode_asal: string, nama_asal: string, negara_asal?: string|null, kontak?: string|null, alamat?: string|null}
      */
     private function validateAsal(Request $request, ?AsalBarang $asalBarang = null): array
     {
-        $validated = $request->validate([
-            'jenis_asal' => ['required', Rule::in(['impor', 'lokal', 'ekspor'])],
-            'asal_negara' => ['nullable', 'string', 'max:100'],
-            'sumber_lokal' => ['nullable', 'string', 'max:150'],
+        return $request->validate([
+            'kode_asal' => [
+                'required',
+                'string',
+                'max:50',
+                'alpha_dash:ascii',
+                Rule::unique('asal_barang', 'kode_asal')->ignore($asalBarang),
+            ],
+            'nama_asal' => ['required', 'string', 'max:150'],
+            'negara_asal' => ['nullable', 'string', 'max:100'],
+            'kontak' => ['nullable', 'string', 'max:50'],
+            'alamat' => ['nullable', 'string', 'max:1000'],
         ]);
-
-        $asal = [
-            'jenis_asal' => $validated['jenis_asal'],
-            'asal_negara' => $validated['asal_negara'] ?? null,
-            'sumber_lokal' => $validated['sumber_lokal'] ?? null,
-        ];
-
-        // Rule::unique tidak dipakai karena negara dan sumber boleh kosong (NULL).
-        $sudahAda = AsalBarang::query()
-            ->where($asal)
-            ->when($asalBarang, fn ($query) => $query->whereKeyNot($asalBarang->getKey()))
-            ->exists();
-
-        if ($sudahAda) {
-            throw ValidationException::withMessages([
-                'jenis_asal' => 'Asal barang dengan data yang sama sudah ada.',
-            ]);
-        }
-
-        return $asal;
     }
 }
