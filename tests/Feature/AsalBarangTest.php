@@ -192,6 +192,47 @@ class AsalBarangTest extends TestCase
         $this->assertSame('impor', $asal->fresh()->jenis_asal);
     }
 
+    public function test_panjang_negara_dan_sumber_dibatasi(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        $this->post(route('admin.asalbarang.store'), [
+            'jenis_asal' => 'lokal',
+            'asal_negara' => str_repeat('a', 101),
+            'sumber_lokal' => str_repeat('b', 151),
+        ])->assertSessionHasErrors(['asal_negara', 'sumber_lokal']);
+        $this->assertDatabaseCount('asal_barang', 0);
+
+        $this->post(route('admin.asalbarang.store'), [
+            'jenis_asal' => 'lokal',
+            'asal_negara' => str_repeat('a', 100),
+            'sumber_lokal' => str_repeat('b', 150),
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('asal_barang', 1);
+    }
+
+    public function test_tamu_diarahkan_ke_login_untuk_semua_rute_asal_barang(): void
+    {
+        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'Taiwan']);
+        $login = route('login');
+
+        $this->get(route('admin.asalbarang'))->assertRedirect($login);
+        $this->get(route('admin.asalbarang.edit', $asal))->assertRedirect($login);
+        $this->put(route('admin.asalbarang.update', $asal), ['jenis_asal' => 'lokal'])->assertRedirect($login);
+        $this->delete(route('admin.asalbarang.destroy', $asal))->assertRedirect($login);
+
+        $this->assertSame('impor', $asal->fresh()->jenis_asal);
+    }
+
+    public function test_karyawan_tidak_dapat_membuka_halaman_edit_asal(): void
+    {
+        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'Taiwan']);
+
+        $this->actingAs($this->createUserWithRole('Karyawan'))
+            ->get(route('admin.asalbarang.edit', $asal))
+            ->assertForbidden();
+    }
+
     private function createUserWithRole(string $namaRole): User
     {
         $role = Role::create(['nama_role' => $namaRole]);

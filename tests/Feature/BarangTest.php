@@ -230,6 +230,27 @@ class BarangTest extends TestCase
         $this->assertSame('175000.00', $barang->harga_jual);
     }
 
+    public function test_asal_barang_tetap_saat_edit_dan_dapat_dikosongkan(): void
+    {
+        $this->actingAs($this->createAdminUser());
+        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'Taiwan']);
+        $barang = Barang::create([
+            'kode_barang' => 'BRG-ASAL-001',
+            'nama_barang' => 'Bearing',
+            'id_asal' => $asal->id_asal,
+        ]);
+        $data = ['kode_barang' => 'BRG-ASAL-001', 'nama_barang' => 'Bearing Baru', 'stok' => '1'];
+
+        $this->put(route('barang.update', $barang->id_barang), [...$data, 'id_asal' => $asal->id_asal])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Bearing Baru', $barang->fresh()->nama_barang);
+        $this->assertSame($asal->id_asal, $barang->fresh()->id_asal);
+
+        $this->put(route('barang.update', $barang->id_barang), [...$data, 'id_asal' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($barang->fresh()->id_asal);
+    }
+
     public function test_barang_tidak_dapat_diperbarui_dengan_kode_barang_milik_barang_lain(): void
     {
         $this->actingAs($this->createAdminUser());
