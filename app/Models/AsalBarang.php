@@ -12,9 +12,11 @@ class AsalBarang extends Model
     protected $primaryKey = 'id_asal';
 
     protected $fillable = [
-        'jenis_asal',
-        'asal_negara',
-        'sumber_lokal',
+        'kode_asal',
+        'nama_asal',
+        'negara_asal',
+        'kontak',
+        'alamat',
     ];
 
     public function barang(): HasMany
