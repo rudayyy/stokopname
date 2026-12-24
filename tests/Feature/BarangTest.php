@@ -233,7 +233,7 @@ class BarangTest extends TestCase
     public function test_asal_barang_tetap_saat_edit_dan_dapat_dikosongkan(): void
     {
         $this->actingAs($this->createAdminUser());
-        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'Taiwan']);
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'Taiwan Bearing Co', 'negara_asal' => 'Taiwan']);
         $barang = Barang::create([
             'kode_barang' => 'BRG-ASAL-001',
             'nama_barang' => 'Bearing',
