@@ -6,7 +6,18 @@
     <link rel="stylesheet" href="{{ asset('tambahbarang.css') }}">
     <style>
         .asal-list {
-            width: min(100%, 860px);
+            width: min(100%, 1000px);
+        }
+
+        @media (min-width: 601px) {
+            .asal-list th,
+            .asal-list td:first-child {
+                white-space: nowrap;
+            }
+
+            .asal-list .user-table__actions {
+                flex-wrap: nowrap;
+            }
         }
     </style>
 @endsection
