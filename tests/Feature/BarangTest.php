@@ -142,7 +142,7 @@ class BarangTest extends TestCase
     public function test_form_edit_barang_ditampilkan_dengan_data_barang(): void
     {
         $this->actingAs($this->createAdminUser());
-        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'China']);
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'China Parts', 'negara_asal' => 'China']);
         $barang = Barang::create([
             'kode_barang' => 'BRG-EDIT-001',
             'nama_barang' => 'Bearing Lama',
@@ -160,7 +160,7 @@ class BarangTest extends TestCase
             ->assertSee('Bearing Lama')
             ->assertSee('BRG-EDIT-001')
             ->assertSee('value="'.$asal->id_asal.'" selected', false)
-            ->assertSee('Impor - China')
+            ->assertSee('ASL-001 - China Parts (China)')
             ->assertSee('value="2026-01-15"', false);
     }
 
@@ -186,7 +186,7 @@ class BarangTest extends TestCase
             'stok_minimum' => '1.000',
         ]);
 
-        $asal = AsalBarang::create(['jenis_asal' => 'lokal', 'sumber_lokal' => 'Supplier lokal']);
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'Supplier lokal']);
 
         $response = $this->put(route('barang.update', $barang->id_barang), [
             'kode_barang' => 'BRG-EDIT-002',
@@ -611,7 +611,7 @@ class BarangTest extends TestCase
         $this->actingAs($this->createAdminUser());
         Storage::fake('public');
 
-        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'Taiwan']);
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'Taiwan Bearing Co', 'negara_asal' => 'Taiwan']);
 
         $response = $this->post(route('barang.store'), [
             'kode_barang' => 'BRG-001',

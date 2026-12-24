@@ -12,16 +12,18 @@ class AsalBarang extends Model
     protected $primaryKey = 'id_asal';
 
     protected $fillable = [
-        'jenis_asal',
-        'asal_negara',
-        'sumber_lokal',
+        'kode_asal',
+        'nama_asal',
+        'negara_asal',
+        'kontak',
+        'alamat',
     ];
 
     public function label(): string
     {
-        return collect([ucfirst($this->jenis_asal ?? ''), $this->asal_negara, $this->sumber_lokal])
-            ->filter()
-            ->implode(' - ');
+        $label = $this->kode_asal.' - '.$this->nama_asal;
+
+        return $this->negara_asal ? $label.' ('.$this->negara_asal.')' : $label;
     }
 
     public function barang(): HasMany
