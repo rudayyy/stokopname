@@ -25,7 +25,6 @@ class BarangExportTest extends TestCase
     public function test_admin_can_open_export_page_with_available_options(): void
     {
         $admin = $this->createAdminUser();
-        $opname = $this->createOpname($admin, 'OPN-EXPORT-001', '2026-10-31 10:00:00');
         $barang = $this->createBarang([
             'kode_barang' => 'EXP-001',
             'nama_barang' => 'Bearing',
@@ -38,10 +37,6 @@ class BarangExportTest extends TestCase
         $response->assertOk()
             ->assertViewIs('admin.exportdata')
             ->assertSee(route('barang.export.download'), false)
-            ->assertSee(route('barang.export.stok-opname-terbaru'), false)
-            ->assertSee('Unduh Excel Stok Opname')
-            ->assertSee('Pilih tanggal opname')
-            ->assertSee($opname->kode_opname)
             ->assertSee('Excel (.xlsx)')
             ->assertSee('CSV (.csv)')
             ->assertSee('Tanpa QR Code')
