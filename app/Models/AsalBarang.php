@@ -21,9 +21,9 @@ class AsalBarang extends Model
 
     public function label(): string
     {
-        return collect([ucfirst($this->jenis_asal ?? ''), $this->asal_negara, $this->sumber_lokal])
-            ->filter()
-            ->implode(' - ');
+        $label = $this->kode_asal.' - '.$this->nama_asal;
+
+        return $this->negara_asal ? $label.' ('.$this->negara_asal.')' : $label;
     }
 
     public function barang(): HasMany

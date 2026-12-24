@@ -487,9 +487,7 @@ class BarangController extends Controller
     private function getDaftarAsal(): Collection
     {
         return AsalBarang::query()
-            ->orderBy('jenis_asal')
-            ->orderBy('asal_negara')
-            ->orderBy('sumber_lokal')
+            ->orderBy('kode_asal')
             ->get();
     }
 

@@ -3,26 +3,42 @@
 namespace App\Http\Controllers;
 
 use App\Models\AsalBarang;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AsalBarangController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('admin.asalbarang', ['daftarAsal' => $this->getDaftarAsal()]);
+        $validated = $request->validate([
+            'cari' => ['nullable', 'string', 'max:100'],
+        ]);
+        $cari = $validated['cari'] ?? null;
+
+        $daftarAsal = AsalBarang::query()
+            ->withCount('barang')
+            ->when($cari, fn (Builder $query) => $query->where(
+                fn (Builder $query) => $query
+                    ->where('nama_asal', 'like', '%'.$cari.'%')
+                    ->orWhere('kode_asal', 'like', '%'.$cari.'%'),
+            ))
+            ->orderBy('kode_asal')
+            ->get();
+
+        return view('admin.asalbarang', compact('daftarAsal', 'cari'));
+    }
+
+    public function create(): View
+    {
+        return view('admin.formasalbarang');
     }
 
     public function edit(AsalBarang $asalBarang): View
     {
-        return view('admin.asalbarang', [
-            'daftarAsal' => $this->getDaftarAsal(),
-            'asalToEdit' => $asalBarang,
-        ]);
+        return view('admin.formasalbarang', ['asalToEdit' => $asalBarang]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -53,19 +69,6 @@ class AsalBarangController extends Controller
         $asalBarang->delete();
 
         return redirect()->route('admin.asalbarang')->with('success', 'Asal barang berhasil dihapus.');
-    }
-
-    /**
-     * @return Collection<int, AsalBarang>
-     */
-    private function getDaftarAsal(): Collection
-    {
-        return AsalBarang::query()
-            ->withCount('barang')
-            ->orderBy('jenis_asal')
-            ->orderBy('asal_negara')
-            ->orderBy('sumber_lokal')
-            ->get();
     }
 
     /**

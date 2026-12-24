@@ -47,6 +47,9 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::get('/asal-barang', [AsalBarangController::class, 'index'])
         ->name('admin.asalbarang');
 
+    Route::get('/asal-barang/create', [AsalBarangController::class, 'create'])
+        ->name('admin.asalbarang.create');
+
     Route::get('/asal-barang/{asalBarang}/edit', [AsalBarangController::class, 'edit'])
         ->name('admin.asalbarang.edit');
 
