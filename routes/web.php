@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AsalBarangController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\BarangKeluarController;
@@ -42,6 +43,15 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 
     Route::delete('/buatakun/{user}', [UserController::class, 'destroy'])
         ->name('admin.buatakun.destroy');
+
+    Route::post('/asal-barang', [AsalBarangController::class, 'store'])
+        ->name('admin.asalbarang.store');
+
+    Route::put('/asal-barang/{asalBarang}', [AsalBarangController::class, 'update'])
+        ->name('admin.asalbarang.update');
+
+    Route::delete('/asal-barang/{asalBarang}', [AsalBarangController::class, 'destroy'])
+        ->name('admin.asalbarang.destroy');
 
     Route::get('/opname', [OpnameController::class, 'index'])
         ->name('opname.index');
