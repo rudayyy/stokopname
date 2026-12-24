@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Exports\BarangExport;
 use App\Exports\StokOpnameExport;
+use App\Models\AsalBarang;
 use App\Models\Barang;
 use App\Models\Opname;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +36,7 @@ class BarangController extends Controller
 
     public function create(): View
     {
-        return view('admin.tambahbarang');
+        return view('admin.tambahbarang', ['daftarAsal' => $this->getDaftarAsal()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -43,9 +45,7 @@ class BarangController extends Controller
             'kode_barang' => 'required|string|max:50|alpha_dash:ascii|unique:barang,kode_barang',
             'nama_barang' => 'required|string|max:150',
             'kategori' => 'nullable|string|max:100',
-            'jenis_asal' => ['nullable', Rule::in(['impor', 'lokal', 'ekspor'])],
-            'asal_negara' => 'nullable|string|max:100',
-            'sumber_lokal' => 'nullable|string|max:150',
+            'id_asal' => ['nullable', 'integer', Rule::exists('asal_barang', 'id_asal')],
             'tanggal_pesan' => 'nullable|date_format:Y-m-d',
             'tanggal_dikirim' => 'nullable|date_format:Y-m-d',
             'tanggal_keluar_indonesia' => 'nullable|date_format:Y-m-d',
@@ -172,7 +172,10 @@ class BarangController extends Controller
 
     public function edit(Barang $barang): View
     {
-        return view('admin.edit', compact('barang'));
+        return view('admin.edit', [
+            'barang' => $barang,
+            'daftarAsal' => $this->getDaftarAsal(),
+        ]);
     }
 
     public function update(Request $request, Barang $barang): RedirectResponse
@@ -187,9 +190,7 @@ class BarangController extends Controller
             ],
             'nama_barang' => 'required|string|max:150',
             'kategori' => 'nullable|string|max:100',
-            'jenis_asal' => ['nullable', Rule::in(['impor', 'lokal', 'ekspor'])],
-            'asal_negara' => 'nullable|string|max:100',
-            'sumber_lokal' => 'nullable|string|max:150',
+            'id_asal' => ['nullable', 'integer', Rule::exists('asal_barang', 'id_asal')],
             'tanggal_pesan' => 'nullable|date_format:Y-m-d',
             'tanggal_dikirim' => 'nullable|date_format:Y-m-d',
             'tanggal_keluar_indonesia' => 'nullable|date_format:Y-m-d',
@@ -478,6 +479,18 @@ class BarangController extends Controller
             $barang->qr_path,
             'QR-'.$barang->kode_barang.'.'.pathinfo($barang->qr_path, PATHINFO_EXTENSION)
         );
+    }
+
+    /**
+     * @return Collection<int, AsalBarang>
+     */
+    private function getDaftarAsal(): Collection
+    {
+        return AsalBarang::query()
+            ->orderBy('jenis_asal')
+            ->orderBy('asal_negara')
+            ->orderBy('sumber_lokal')
+            ->get();
     }
 
     private function deleteTemporaryQrArchive(string $path): void

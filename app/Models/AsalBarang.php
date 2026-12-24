@@ -17,6 +17,13 @@ class AsalBarang extends Model
         'sumber_lokal',
     ];
 
+    public function label(): string
+    {
+        return collect([ucfirst($this->jenis_asal ?? ''), $this->asal_negara, $this->sumber_lokal])
+            ->filter()
+            ->implode(' - ');
+    }
+
     public function barang(): HasMany
     {
         return $this->hasMany(Barang::class, 'id_asal', 'id_asal');

@@ -37,6 +37,47 @@ class AsalBarangTest extends TestCase
         $this->assertSame('Taiwan', $barang['BRG-A']->asal_negara);
     }
 
+    public function test_migrasi_sinkron_menghubungkan_barang_setelah_t3(): void
+    {
+        $taiwan = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'Taiwan']);
+        $this->insertBarangLama('BRG-G', 'impor', 'Taiwan', null);
+        $this->insertBarangLama('BRG-H', 'lokal', null, 'Toko Teknik Cirebon');
+        $this->insertBarangLama('BRG-I', 'impor', 'China', null);
+        Barang::where('kode_barang', 'BRG-I')->update(['id_asal' => $taiwan->id_asal]);
+
+        $migration = require database_path('migrations/2026_12_24_101353_sync_id_asal_on_barang_table.php');
+        $migration->up();
+
+        $barang = Barang::with('asalBarang')->get()->keyBy('kode_barang');
+
+        $this->assertSame(3, AsalBarang::count());
+        $this->assertSame($taiwan->id_asal, $barang['BRG-G']->id_asal);
+        $this->assertSame('Toko Teknik Cirebon', $barang['BRG-H']->asalBarang->sumber_lokal);
+        $this->assertSame('China', $barang['BRG-I']->asalBarang->asal_negara);
+    }
+
+    public function test_halaman_asal_barang_kosong_lalu_menampilkan_daftar(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        $this->get(route('admin.asalbarang'))
+            ->assertOk()
+            ->assertSee('Belum ada asal barang.');
+
+        $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => '<b>Taiwan</b>']);
+        Barang::create(['kode_barang' => 'BRG-J', 'nama_barang' => 'Bearing', 'id_asal' => $asal->id_asal]);
+
+        $this->get(route('admin.asalbarang'))
+            ->assertOk()
+            ->assertSee('<b>Taiwan</b>')
+            ->assertDontSee('<b>Taiwan</b>', false)
+            ->assertSee('<td data-label="Jumlah Barang">1</td>', false);
+        $this->get(route('admin.asalbarang.edit', $asal))
+            ->assertOk()
+            ->assertSee('action="'.route('admin.asalbarang.update', $asal).'"', false)
+            ->assertSee('value="impor" selected', false);
+    }
+
     public function test_database_menolak_hapus_asal_yang_masih_dipakai(): void
     {
         $asal = AsalBarang::create(['jenis_asal' => 'impor', 'asal_negara' => 'China']);
@@ -142,6 +183,7 @@ class AsalBarangTest extends TestCase
         $this->post(route('admin.asalbarang.store'), $data)->assertRedirect(route('login'));
 
         $this->actingAs($this->createUserWithRole('Karyawan'));
+        $this->get(route('admin.asalbarang'))->assertForbidden();
         $this->post(route('admin.asalbarang.store'), $data)->assertForbidden();
         $this->put(route('admin.asalbarang.update', $asal), $data)->assertForbidden();
         $this->delete(route('admin.asalbarang.destroy', $asal))->assertForbidden();
