@@ -70,6 +70,61 @@ class OpnameTest extends TestCase
             ->assertSee($opname->kode_opname);
     }
 
+    public function test_konfirmasi_selesai_menampilkan_hanya_barang_aktif_yang_belum_discanned(): void
+    {
+        $this->withoutVite();
+        $admin = $this->createAdmin();
+        $opname = $this->createOpname($admin);
+        $barangBelumDiscanned = Barang::query()->create([
+            'kode_barang' => 'BRG-OPNAME-BELUM-DISCAN',
+            'nama_barang' => 'Barang Belum Dihitung',
+            'stok' => 6,
+        ]);
+        $barangDiscanned = Barang::query()->create([
+            'kode_barang' => 'BRG-OPNAME-SUDAH-DISCAN',
+            'nama_barang' => 'Barang Sudah Dihitung',
+            'stok' => 10,
+        ]);
+        $barangNonaktif = Barang::query()->create([
+            'kode_barang' => 'BRG-OPNAME-NONAKTIF',
+            'nama_barang' => 'Barang Nonaktif',
+            'stok' => 4,
+            'aktif' => false,
+        ]);
+        OpnameDetail::query()->create([
+            'opname_id' => $opname->id,
+            'kode_barang' => $barangDiscanned->kode_barang,
+            'stok_sistem' => 10,
+            'qty_aktual' => 12,
+            'selisih' => 2,
+            'sumber' => 'scan',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('opname.index'));
+
+        $response->assertOk()
+            ->assertSee('data-selesaikan-opname', false)
+            ->assertSee('Selesaikan opname', false)
+            ->assertSee('Stok barang aktif berikut akan diubah menjadi 0 karena belum dihitung:')
+            ->assertSee($barangBelumDiscanned->kode_barang)
+            ->assertSee($barangBelumDiscanned->nama_barang)
+            ->assertDontSee($barangDiscanned->nama_barang)
+            ->assertDontSee($barangNonaktif->nama_barang);
+    }
+
+    public function test_konfirmasi_selesai_menangani_daftar_barang_belum_dihitung_yang_kosong(): void
+    {
+        $this->withoutVite();
+        $admin = $this->createAdmin();
+        $opname = $this->createOpname($admin);
+
+        $response = $this->actingAs($admin)->get(route('opname.index'));
+
+        $response->assertOk()
+            ->assertSee('data-kode-opname="'.$opname->kode_opname.'"', false)
+            ->assertSee('Tidak ada barang aktif yang belum dihitung, sehingga tidak ada stok yang akan otomatis dijadikan 0.');
+    }
+
     public function test_admin_dapat_mengunduh_excel_berisi_rincian_hanya_dari_opname_yang_diminta(): void
     {
         $admin = $this->createAdmin();
