@@ -291,8 +291,29 @@
                                         <a class="opname-link" href="{{ route('opname.show', $opname) }}">Detail</a>
                                         @if ($opname->status === 'berjalan')
                                             <a class="opname-link" href="{{ route('opname.scan', $opname) }}">Mulai scan</a>
-                                            <form class="opname-inline-form" action="{{ route('opname.finish', $opname) }}" method="POST" onsubmit="return confirm('Selesaikan opname dan nolkan stok barang yang belum discan?')">
+                                            <form
+                                                class="opname-inline-form"
+                                                data-selesaikan-opname
+                                                data-kode-opname="{{ $opname->kode_opname }}"
+                                                action="{{ route('opname.finish', $opname) }}"
+                                                method="POST"
+                                            >
                                                 @csrf
+                                                <template data-barang-belum-dihitung>
+                                                    @if ($barangBelumDihitung[$opname->id]->isEmpty())
+                                                        <p>Tidak ada barang aktif yang belum dihitung, sehingga tidak ada stok yang akan otomatis dijadikan 0.</p>
+                                                    @else
+                                                        <p>Stok barang aktif berikut akan diubah menjadi 0 karena belum dihitung:</p>
+                                                        <ul>
+                                                            @foreach ($barangBelumDihitung[$opname->id] as $barang)
+                                                                <li>
+                                                                    <strong>{{ $barang->kode_barang }}</strong> - {{ $barang->nama_barang }}
+                                                                    (Stok saat ini: {{ $barang->stok }} {{ $barang->satuan }})
+                                                                </li>
+                                                            @endforeach
+                                                        </ul>
+                                                    @endif
+                                                </template>
                                                 <button class="opname-button opname-button--neutral" type="submit">Selesai</button>
                                             </form>
                                         @elseif ($opname->status === 'selesai')
@@ -327,6 +348,8 @@
     <script>
         const formOpnameSedangDikonfirmasi = new WeakSet();
         const formOpnameSudahDikonfirmasi = new WeakSet();
+        const formOpnameFinishSedangDikonfirmasi = new WeakSet();
+        const formOpnameFinishSudahDikonfirmasi = new WeakSet();
 
         document.querySelectorAll('form[data-hapus-opname]').forEach((form) => {
             form.addEventListener('submit', async (event) => {
@@ -356,6 +379,40 @@
 
                 if (hasilKonfirmasi.isConfirmed) {
                     formOpnameSudahDikonfirmasi.add(form);
+                    form.requestSubmit();
+                }
+            });
+        });
+
+        document.querySelectorAll('form[data-selesaikan-opname]').forEach((form) => {
+            form.addEventListener('submit', async (event) => {
+                if (formOpnameFinishSudahDikonfirmasi.has(form)) {
+                    formOpnameFinishSudahDikonfirmasi.delete(form);
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (formOpnameFinishSedangDikonfirmasi.has(form)) {
+                    return;
+                }
+
+                formOpnameFinishSedangDikonfirmasi.add(form);
+                const daftarBarang = form.querySelector('template[data-barang-belum-dihitung]');
+                const hasilKonfirmasi = await Swal.fire({
+                    title: `Selesaikan opname ${form.dataset.kodeOpname}?`,
+                    html: daftarBarang.innerHTML,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#b42318',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Ya, selesaikan opname',
+                    cancelButtonText: 'Kembali',
+                });
+                formOpnameFinishSedangDikonfirmasi.delete(form);
+
+                if (hasilKonfirmasi.isConfirmed) {
+                    formOpnameFinishSudahDikonfirmasi.add(form);
                     form.requestSubmit();
                 }
             });

@@ -22,8 +22,21 @@ class OpnameController extends Controller
 {
     public function index(): View
     {
+        $opnames = Opname::query()->orderByDesc('id')->get();
+
         return view('admin.index_scan', [
-            'opnames' => Opname::query()->orderByDesc('id')->get(),
+            'opnames' => $opnames,
+            'barangBelumDihitung' => $opnames
+                ->where('status', 'berjalan')
+                ->mapWithKeys(fn (Opname $opname): array => [
+                    $opname->getKey() => Barang::query()
+                        ->where('aktif', true)
+                        ->whereNotIn('kode_barang', OpnameDetail::query()
+                            ->select('kode_barang')
+                            ->where('opname_id', $opname->getKey()))
+                        ->orderBy('id_barang')
+                        ->get(['kode_barang', 'nama_barang', 'stok', 'satuan']),
+                ]),
         ]);
     }
 
