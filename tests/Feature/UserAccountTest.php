@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class UserAccountTest extends TestCase
@@ -35,8 +36,8 @@ class UserAccountTest extends TestCase
             'id' => $user->id,
             'username' => 'staff-gudang-01',
             'email' => null,
-            'plain_text' => null,
         ]);
+        $this->assertFalse(Schema::hasColumn('users', 'plain_text'));
     }
 
     public function test_tamu_diarahkan_ke_login_saat_membuka_halaman_buat_akun(): void
@@ -58,7 +59,8 @@ class UserAccountTest extends TestCase
             ->assertSee('<section class="form-card">', false)
             ->assertSee('<div class="user-table-wrap">', false)
             ->assertSee('data-label="Username"', false)
-            ->assertSee('data-label="Password"', false)
+            ->assertDontSee('<th>Password</th>', false)
+            ->assertDontSee('data-label="Password"', false)
             ->assertSee('data-label="Role"', false)
             ->assertSee('data-label="Aksi"', false)
             ->assertSee('<form action="'.route('admin.buatakun.store').'" method="post">', false)
