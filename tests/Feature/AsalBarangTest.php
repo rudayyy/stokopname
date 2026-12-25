@@ -221,6 +221,54 @@ class AsalBarangTest extends TestCase
         $this->assertSame('ASL-101', $asal->fresh()->kode_asal);
     }
 
+    public function test_panjang_dan_format_isian_asal_dibatasi(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        $this->post(route('admin.asalbarang.store'), [
+            'kode_asal' => str_repeat('a', 51),
+            'nama_asal' => str_repeat('b', 151),
+            'negara_asal' => str_repeat('c', 101),
+            'kontak' => str_repeat('1', 51),
+            'alamat' => str_repeat('d', 1001),
+        ])->assertSessionHasErrors(['kode_asal', 'nama_asal', 'negara_asal', 'kontak', 'alamat']);
+        $this->post(route('admin.asalbarang.store'), ['kode_asal' => 'ASL 001', 'nama_asal' => 'PT Sinar Mesin'])
+            ->assertSessionHasErrors('kode_asal');
+        $this->assertDatabaseCount('asal_barang', 0);
+
+        $this->post(route('admin.asalbarang.store'), [
+            'kode_asal' => str_repeat('a', 50),
+            'nama_asal' => str_repeat('b', 150),
+            'negara_asal' => str_repeat('c', 100),
+            'kontak' => str_repeat('1', 50),
+            'alamat' => str_repeat('d', 1000),
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('asal_barang', 1);
+    }
+
+    public function test_tamu_diarahkan_ke_login_untuk_semua_rute_asal_barang(): void
+    {
+        $asal = AsalBarang::create(self::TAIWAN);
+        $login = route('login');
+
+        $this->get(route('admin.asalbarang'))->assertRedirect($login);
+        $this->get(route('admin.asalbarang.create'))->assertRedirect($login);
+        $this->get(route('admin.asalbarang.edit', $asal))->assertRedirect($login);
+        $this->put(route('admin.asalbarang.update', $asal), [...self::TAIWAN, 'nama_asal' => 'Diubah'])->assertRedirect($login);
+        $this->delete(route('admin.asalbarang.destroy', $asal))->assertRedirect($login);
+
+        $this->assertSame('Taiwan Bearing Co', $asal->fresh()->nama_asal);
+    }
+
+    public function test_karyawan_tidak_dapat_membuka_formulir_asal(): void
+    {
+        $asal = AsalBarang::create(self::TAIWAN);
+        $this->actingAs($this->createUserWithRole('Karyawan'));
+
+        $this->get(route('admin.asalbarang.create'))->assertForbidden();
+        $this->get(route('admin.asalbarang.edit', $asal))->assertForbidden();
+    }
+
     private function createUserWithRole(string $namaRole): User
     {
         $role = Role::create(['nama_role' => $namaRole]);
