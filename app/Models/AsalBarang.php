@@ -19,6 +19,13 @@ class AsalBarang extends Model
         'alamat',
     ];
 
+    public function label(): string
+    {
+        $label = $this->kode_asal.' - '.$this->nama_asal;
+
+        return $this->negara_asal ? $label.' ('.$this->negara_asal.')' : $label;
+    }
+
     public function barang(): HasMany
     {
         return $this->hasMany(Barang::class, 'id_asal', 'id_asal');

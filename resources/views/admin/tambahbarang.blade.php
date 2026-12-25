@@ -50,23 +50,14 @@
             <h3>Asal dan Pengiriman</h3>
 
             <div class="field">
-                <label for="jenis_asal">Jenis Asal</label>
-                <select id="jenis_asal" name="jenis_asal">
-                    <option value="">Pilih jenis asal</option>
-                    <option value="impor" @selected(old('jenis_asal') === 'impor')>Impor</option>
-                    <option value="lokal" @selected(old('jenis_asal') === 'lokal')>Lokal</option>
-                    <option value="ekspor" @selected(old('jenis_asal') === 'ekspor')>Ekspor</option>
+                <label for="id_asal">Asal Barang</label>
+                <select id="id_asal" name="id_asal">
+                    <option value="">Belum ditentukan</option>
+                    @foreach ($daftarAsal as $asal)
+                        <option value="{{ $asal->id_asal }}" @selected((string) old('id_asal') === (string) $asal->id_asal)>{{ $asal->label() }}</option>
+                    @endforeach
                 </select>
-            </div>
-
-            <div class="field">
-                <label for="asal_negara">Negara Asal</label>
-                <input type="text" id="asal_negara" name="asal_negara" value="{{ old('asal_negara') }}" maxlength="100" placeholder="Contoh: China, Taiwan">
-            </div>
-
-            <div class="field">
-                <label for="sumber_lokal">Sumber Lokal / Supplier</label>
-                <input type="text" id="sumber_lokal" name="sumber_lokal" value="{{ old('sumber_lokal') }}" maxlength="150" placeholder="Contoh: Kelontong, marketplace, supplier lokal">
+                <p>Asal belum ada di daftar? <a href="{{ route('admin.asalbarang') }}">Kelola asal barang</a></p>
             </div>
 
             <div class="field">

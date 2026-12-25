@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AsalBarang;
 use App\Models\Barang;
 use App\Models\Role;
 use App\Models\User;
@@ -25,9 +26,7 @@ class BarangTest extends TestCase
             ->assertSee('name="kode_barang"', false)
             ->assertSee('name="nama_barang"', false)
             ->assertSee('name="stok"', false)
-            ->assertSee('name="jenis_asal"', false)
-            ->assertSee('name="asal_negara"', false)
-            ->assertSee('name="sumber_lokal"', false)
+            ->assertSee('name="id_asal"', false)
             ->assertSee('name="tanggal_pesan"', false)
             ->assertSee('name="tanggal_dikirim"', false)
             ->assertSee('name="tanggal_keluar_indonesia"', false)
@@ -141,12 +140,12 @@ class BarangTest extends TestCase
     public function test_form_edit_barang_ditampilkan_dengan_data_barang(): void
     {
         $this->actingAs($this->createAdminUser());
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'China Parts', 'negara_asal' => 'China']);
         $barang = Barang::create([
             'kode_barang' => 'BRG-EDIT-001',
             'nama_barang' => 'Bearing Lama',
             'kategori' => 'Sparepart',
-            'jenis_asal' => 'impor',
-            'asal_negara' => 'China',
+            'id_asal' => $asal->id_asal,
             'tanggal_pesan' => '2026-01-15',
             'stok' => '3',
         ]);
@@ -158,7 +157,8 @@ class BarangTest extends TestCase
             ->assertSee(route('barang.update', $barang->id_barang))
             ->assertSee('Bearing Lama')
             ->assertSee('BRG-EDIT-001')
-            ->assertSee('value="China"', false)
+            ->assertSee('value="'.$asal->id_asal.'" selected', false)
+            ->assertSee('ASL-001 - China Parts (China)')
             ->assertSee('value="2026-01-15"', false);
     }
 
@@ -184,13 +184,13 @@ class BarangTest extends TestCase
             'stok_minimum' => '1.000',
         ]);
 
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'Supplier lokal']);
+
         $response = $this->put(route('barang.update', $barang->id_barang), [
             'kode_barang' => 'BRG-EDIT-002',
             'nama_barang' => 'Bearing Baru',
             'kategori' => 'Mesin',
-            'jenis_asal' => 'lokal',
-            'asal_negara' => 'Indonesia',
-            'sumber_lokal' => 'Supplier lokal',
+            'id_asal' => $asal->id_asal,
             'tanggal_pesan' => '2026-02-01',
             'tanggal_dikirim' => '2026-02-03',
             'tanggal_keluar_indonesia' => '2026-02-04',
@@ -212,9 +212,7 @@ class BarangTest extends TestCase
             'kode_barang' => 'BRG-EDIT-002',
             'nama_barang' => 'Bearing Baru',
             'kategori' => 'Mesin',
-            'jenis_asal' => 'lokal',
-            'asal_negara' => 'Indonesia',
-            'sumber_lokal' => 'Supplier lokal',
+            'id_asal' => $asal->id_asal,
             'lokasi_rak' => 'Rak 2',
             'stok' => 5,
             'stok_minimum' => '2.000',
@@ -590,13 +588,13 @@ class BarangTest extends TestCase
         $this->actingAs($this->createAdminUser());
         Storage::fake('public');
 
+        $asal = AsalBarang::create(['kode_asal' => 'ASL-001', 'nama_asal' => 'Taiwan Bearing Co', 'negara_asal' => 'Taiwan']);
+
         $response = $this->post(route('barang.store'), [
             'kode_barang' => 'BRG-001',
             'nama_barang' => 'Bearing',
             'kategori' => 'Sparepart',
-            'jenis_asal' => 'impor',
-            'asal_negara' => 'Taiwan',
-            'sumber_lokal' => 'Marketplace',
+            'id_asal' => $asal->id_asal,
             'tanggal_pesan' => '2026-03-01',
             'tanggal_dikirim' => '2026-03-03',
             'tanggal_keluar_indonesia' => '2026-03-04',
@@ -617,9 +615,7 @@ class BarangTest extends TestCase
             ->assertSessionHas('success');
         $this->assertDatabaseHas('barang', [
             'id_barang' => $barang->id_barang,
-            'jenis_asal' => 'impor',
-            'asal_negara' => 'Taiwan',
-            'sumber_lokal' => 'Marketplace',
+            'id_asal' => $asal->id_asal,
         ]);
         $this->assertSame('2026-03-01', $barang->tanggal_pesan->format('Y-m-d'));
         $this->assertSame('2026-03-03', $barang->tanggal_dikirim->format('Y-m-d'));
@@ -642,20 +638,20 @@ class BarangTest extends TestCase
             ->assertSee('Bearing');
     }
 
-    public function test_barang_menolak_jenis_asal_dan_harga_yang_tidak_valid(): void
+    public function test_barang_menolak_asal_dan_harga_yang_tidak_valid(): void
     {
         $this->actingAs($this->createAdminUser());
 
         $response = $this->from(route('barang.create'))->post(route('barang.store'), [
             'kode_barang' => 'BRG-INVALID-001',
             'nama_barang' => 'Barang Invalid',
-            'jenis_asal' => 'planet',
+            'id_asal' => 999,
             'harga_beli' => '100.123',
             'stok' => '1',
         ]);
 
         $response->assertRedirect(route('barang.create'))
-            ->assertSessionHasErrors(['jenis_asal', 'harga_beli']);
+            ->assertSessionHasErrors(['id_asal', 'harga_beli']);
         $this->assertDatabaseMissing('barang', ['kode_barang' => 'BRG-INVALID-001']);
     }
 
