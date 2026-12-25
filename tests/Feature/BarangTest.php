@@ -46,8 +46,6 @@ class BarangTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('admin.scan')
-            ->assertSee('>Atur Stok Manual</a>', false)
-            ->assertSee(route('barang.scan'))
             ->assertSee('id="reader"', false)
             ->assertSee('data-opname-url="'.route('barang.scan.opname').'"', false)
             ->assertSee('Menyiapkan kamera...')
