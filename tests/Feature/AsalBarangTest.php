@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AsalBarang;
 use App\Models\Barang;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +55,113 @@ class AsalBarangTest extends TestCase
         $this->expectException(QueryException::class);
 
         $asal->delete();
+    }
+
+    public function test_admin_dapat_menambah_asal_barang(): void
+    {
+        $response = $this->actingAs($this->createUserWithRole('Admin'))
+            ->post(route('admin.asalbarang.store'), [
+                'kode_asal' => 'ASL-005',
+                'nama_asal' => 'PT Sinar Mesin',
+                'negara_asal' => '',
+                'kontak' => '0812-3456-7890',
+                'alamat' => 'Jl. Industri No. 5, Cirebon',
+            ]);
+
+        $response->assertRedirect()->assertSessionHas('success');
+        $this->assertDatabaseHas('asal_barang', [
+            'kode_asal' => 'ASL-005',
+            'nama_asal' => 'PT Sinar Mesin',
+            'negara_asal' => null,
+            'kontak' => '0812-3456-7890',
+            'alamat' => 'Jl. Industri No. 5, Cirebon',
+        ]);
+    }
+
+    public function test_kode_asal_yang_sama_ditolak_saat_tambah_dan_ubah(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+        AsalBarang::create(self::TAIWAN);
+        $lain = AsalBarang::create(['kode_asal' => 'ASL-102', 'nama_asal' => 'CV Mitra Mesin']);
+
+        $this->post(route('admin.asalbarang.store'), self::TAIWAN)
+            ->assertSessionHasErrors('kode_asal');
+        $this->put(route('admin.asalbarang.update', $lain), self::TAIWAN)
+            ->assertSessionHasErrors('kode_asal');
+
+        $this->assertSame(2, AsalBarang::count());
+        $this->assertSame('CV Mitra Mesin', $lain->fresh()->nama_asal);
+    }
+
+    public function test_kode_dan_nama_asal_wajib_diisi(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'))
+            ->post(route('admin.asalbarang.store'), ['negara_asal' => 'Taiwan'])
+            ->assertSessionHasErrors(['kode_asal', 'nama_asal']);
+
+        $this->assertDatabaseCount('asal_barang', 0);
+    }
+
+    public function test_admin_dapat_mengubah_asal_tanpa_mengganti_kode(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+        $asal = AsalBarang::create(self::TAIWAN);
+
+        $this->put(route('admin.asalbarang.update', $asal), [...self::TAIWAN, 'nama_asal' => 'Taiwan Bearing Ltd'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success');
+
+        $this->assertSame('Taiwan Bearing Ltd', $asal->fresh()->nama_asal);
+    }
+
+    public function test_hapus_asal_ditolak_bila_dipakai_dan_berhasil_bila_tidak(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+        $dipakai = AsalBarang::create(self::TAIWAN);
+        $tidakDipakai = AsalBarang::create(['kode_asal' => 'ASL-102', 'nama_asal' => 'CV Mitra Mesin']);
+        Barang::create([
+            'kode_barang' => 'BRG-F',
+            'nama_barang' => 'Bearing',
+            'id_asal' => $dipakai->id_asal,
+        ]);
+
+        $this->delete(route('admin.asalbarang.destroy', $dipakai))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Asal barang masih dipakai 1 barang, jadi tidak bisa dihapus.');
+        $this->delete(route('admin.asalbarang.destroy', $tidakDipakai))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertModelExists($dipakai);
+        $this->assertModelMissing($tidakDipakai);
+    }
+
+    public function test_tamu_dan_karyawan_tidak_dapat_mengelola_asal_barang(): void
+    {
+        $asal = AsalBarang::create(self::TAIWAN);
+        $data = ['kode_asal' => 'ASL-102', 'nama_asal' => 'CV Mitra Mesin'];
+
+        $this->post(route('admin.asalbarang.store'), $data)->assertRedirect(route('login'));
+
+        $this->actingAs($this->createUserWithRole('Karyawan'));
+        $this->post(route('admin.asalbarang.store'), $data)->assertForbidden();
+        $this->put(route('admin.asalbarang.update', $asal), $data)->assertForbidden();
+        $this->delete(route('admin.asalbarang.destroy', $asal))->assertForbidden();
+
+        $this->assertDatabaseCount('asal_barang', 1);
+        $this->assertSame('ASL-101', $asal->fresh()->kode_asal);
+    }
+
+    private function createUserWithRole(string $namaRole): User
+    {
+        $role = Role::create(['nama_role' => $namaRole]);
+
+        return User::create([
+            'username' => 'uji-'.strtolower($namaRole),
+            'name' => 'Uji '.$namaRole,
+            'password' => 'password-uji',
+            'id_role' => $role->id_role,
+        ]);
     }
 
     private function insertBarangLama(string $kode, ?string $jenis, ?string $negara, ?string $sumber): void
